@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Casino Virtual</title>
+
+<style>
+/* ===============================
+   ACA PODES CAMBIAR COLORES
+   =============================== */
+
+body {
+    background-color: #0b3d2e; /* fondo general */
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+}
+
+/* Mesa */
+.mesa {
+    margin-top: 40px;
+    padding: 20px;
+    border: 3px solid gold; /* borde */
+    border-radius: 12px;
+    display: inline-block;
+    background-color: #145a32; /* fondo mesa */
+    width: 360px;
+}
+
+/* Botones */
+button {
+    padding: 10px 15px;
+    margin: 5px;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+/* Cartas */
+.carta {
+    display: inline-block;
+    background-color: white;
+    color: black;
+    border-radius: 6px;
+    padding: 8px;
+    margin: 4px;
+    width: 40px;
+    font-weight: bold;
+}
+.roja {
+    color: red;
+}
+</style>
+</head>
+
+<body>
+
+<!-- ===============================
+     ACA PODES CAMBIAR EL NOMBRE
+     =============================== -->
+<h1>🎰 Casino Virtual</h1>
+<h2>Blackjack – 7 mazos</h2>
+
+<div class="mesa">
+    <p>Fichas: <strong id="fichas">1000</strong></p>
+
+    <p>Jugador (<span id="puntosJugador">0</span>)</p>
+    <div id="cartasJugador"></div>
+
+    <p>Banca (<span id="puntosBanca">0</span>)</p>
+    <div id="cartasBanca"></div>
+
+    <p id="resultado"></p>
+
+    <button onclick="pedirCarta()">Pedir carta</button>
+    <button onclick="plantarse()">Plantarse</button>
+    <button onclick="reiniciar()">Reiniciar</button>
+</div>
+
+<p style="margin-top:30px; font-size:12px;">
+EN ESTE JUEGO SOLO GANA TITO.
+</p>
+
+<script>
+/* ===============================
+   CONFIGURACION GENERAL
+   =============================== */
+
+const MAZOS = 7; // <-- ACA podes cambiar la cantidad de mazos
+let fichas = 100;
+
+let shoe = [];
+let jugador = [];
+let banca = [];
+let terminado = false;
+
+/* ===============================
+   CREAR MAZOS
+   =============================== */
+
+function crearShoe() {
+    const palos = ["♠", "♥", "♦", "♣"];
+    const valores = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+    shoe = [];
+
+    for (let m = 0; m < MAZOS; m++) {
+        for (let palo of palos) {
+            for (let valor of valores) {
+                shoe.push({ valor, palo });
+            }
+        }
+    }
+    mezclar(shoe);
+}
+
+/* ===============================
+   MEZCLAR CARTAS
+   =============================== */
+
+function mezclar(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+}
+
+/* ===============================
+   SACAR CARTA
+   =============================== */
+
+function sacarCarta() {
+    if (shoe.length < 20) crearShoe(); // reshuffle
+    return shoe.pop();
+}
+
+/* ===============================
+   PUNTOS BLACKJACK
+   =============================== */
+
+function puntos(mano) {
+    let total = 0;
+    let ases = 0;
+
+    for (let c of mano) {
+        if (c.valor === "A") {
+            total += 11;
+            ases++;
+        } else if (["J", "Q", "K"].includes(c.valor)) {
+            total += 10;
+        } else {
+            total += parseInt(c.valor);
+        }
+    }
+
+    while (total > 21 && ases > 0) {
+        total -= 10;
+        ases--;
+    }
+
+    return total;
+}
+
+/* ===============================
+   MOSTRAR CARTAS
+   =============================== */
+
+function mostrar() {
+    document.getElementById("fichas").innerText = fichas;
+
+    const cj = document.getElementById("cartasJugador");
+    const cb = document.getElementById("cartasBanca");
+    cj.innerHTML = "";
+    cb.innerHTML = "";
+
+    jugador.forEach(c => cj.appendChild(dibujarCarta(c)));
+    banca.forEach(c => cb.appendChild(dibujarCarta(c)));
+
+    document.getElementById("puntosJugador").innerText = puntos(jugador);
+    document.getElementById("puntosBanca").innerText = puntos(banca);
+}
+
+/* ===============================
+   DIBUJAR CARTA
+   =============================== */
+
+function dibujarCarta(carta) {
+    const div = document.createElement("div");
+    div.className = "carta";
+    if (carta.palo === "♥" || carta.palo === "♦") div.classList.add("roja");
+    div.innerText = carta.valor + carta.palo;
+    return div;
+}
+
+/* ===============================
+   ACCIONES DEL JUEGO
+   =============================== */
+
+function pedirCarta() {
+    if (terminado) return;
+    jugador.push(sacarCarta());
+    if (puntos(jugador) > 21) {
+        fichas -= 10;
+        document.getElementById("resultado").innerText = "Te pasaste. Perdiste 10 fichas.";
+        terminado = true;
+    }
+    mostrar();
+}
+
+function plantarse() {
+    if (terminado) return;
+
+    while (puntos(banca) < 17) {
+        banca.push(sacarCarta());
+    }
+
+    const pj = puntos(jugador);
+    const pb = puntos(banca);
+
+    if (pb > 21 || pj > pb) {
+        fichas += 10;
+        document.getElementById("resultado").innerText = "Ganaste 10 fichas 🎉";
+    } else if (pj < pb) {
+        fichas -= 10;
+        document.getElementById("resultado").innerText = "Perdiste 10 fichas 😢";
+    } else {
+        document.getElementById("resultado").innerText = "Empate 😐";
+    }
+
+    terminado = true;
+    mostrar();
+}
+
+function reiniciar() {
+    if (shoe.length === 0) crearShoe();
+    jugador = [sacarCarta(), sacarCarta()];
+    banca = [sacarCarta()];
+    terminado = false;
+    document.getElementById("resultado").innerText = "";
+    mostrar();
+}
+
+/* ===============================
+   INICIO
+   =============================== */
+
+crearShoe();
+reiniciar();
+</script>
+
+</body>
+</html>
